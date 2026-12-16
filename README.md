@@ -93,6 +93,14 @@ FOUNDRY_TIMEOUT_SECONDS=60
 
 Restart the backend after changing these values. Do not commit `.env` files or Azure credentials.
 
+### Observability and evaluation
+
+Set `APPLICATIONINSIGHTS_CONNECTION_STRING` to export FastAPI, Azure SDK, metrics, and logs through the supported Azure Monitor OpenTelemetry distro. Requests receive an `X-Request-ID` correlation header; logs and persisted request metrics contain the ID but never request bodies, credentials, or document content.
+
+The Overview page reports measured request counts, errors, token usage, tool executions, and latency. Model cost is explicitly an estimate calculated from `MODEL_INPUT_COST_PER_1K` and `MODEL_OUTPUT_COST_PER_1K`; it is not an Azure billing value.
+
+The Evaluation page runs the seeded HR and IT dataset using the Azure AI Evaluation SDK evaluators for groundedness, relevance, answer similarity, and retrieval quality. It also computes citation accuracy by comparing returned source filenames with each item's expected sources. Configure Azure OpenAI and upload the sample documents before running it.
+
 ## Chat API
 
 - `POST /api/v1/conversations` creates a conversation.

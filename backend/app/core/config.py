@@ -33,6 +33,10 @@ class Settings(BaseSettings):
     azure_tenant_id: str = ""
     azure_client_id: str = ""
     azure_client_secret: str = ""
+    applicationinsights_connection_string: str = ""
+    model_input_cost_per_1k: float = 0.0
+    model_output_cost_per_1k: float = 0.0
+    evaluation_enabled: bool = True
     model_config = SettingsConfigDict(env_file=".env", case_sensitive=False, extra="ignore")
 
 @lru_cache
