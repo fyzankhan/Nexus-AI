@@ -11,6 +11,7 @@ from app.core.config import get_settings
 from .client import get_azure_client
 from .models import Conversation, Message
 from app.features.rag.service import citations_json, grounded_messages, rag_error_message, retrieve
+from app.features.observability.telemetry import record_tokens
 
 
 def sse(event: str, payload: dict[str, object]) -> str:
@@ -86,6 +87,7 @@ def stream_chat(db: Session, conversation: Conversation, content: str, mode: str
             grounded=grounded,
         )
         db.add(assistant)
+        record_tokens(assistant.total_tokens, assistant.model)
         conversation.updated_at = datetime.now(timezone.utc)
         db.commit()
         yield sse("done", {"message_id": assistant.id, "citations": citations, "latency_ms": generation_latency_ms, "retrieval_latency_ms": retrieval_latency_ms, "generation_latency_ms": generation_latency_ms, "total_tokens": assistant.total_tokens, "grounded": grounded})

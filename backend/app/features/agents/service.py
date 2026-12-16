@@ -11,6 +11,7 @@ from .models import AgentExecution, AgentSession, AgentToolCall
 from .schemas import AgentResponse, ToolCallRead
 from .tools import CreateTicketArgs, check_employee_leave_balance, create_it_support_ticket, get_employee_information, validate_tool_arguments
 from .client import get_foundry_runtime
+from app.features.observability.telemetry import record_tool_execution
 
 
 def _safe_error(exc: Exception) -> str:
@@ -81,6 +82,7 @@ def _continue_with_outputs(db: Session, session: AgentSession, execution: AgentE
                 result = _tool_result(db, item.name, item.arguments)
                 tool_call.result_json = json.dumps(result)
                 tool_call.status = "executed"
+                record_tool_execution(item.name, tool_call.status)
                 tool_call.completed_at = datetime.now(timezone.utc)
                 next_outputs.append({"type": "function_call_output", "call_id": item.call_id, "output": json.dumps(result)})
             except Exception as exc:
@@ -126,6 +128,7 @@ def run_message(db: Session, session: AgentSession, message: str) -> AgentRespon
                 result = _tool_result(db, item.name, item.arguments)
                 tool_call.result_json = json.dumps(result)
                 tool_call.status = "executed"
+                record_tool_execution(item.name, tool_call.status)
                 tool_call.completed_at = datetime.now(timezone.utc)
                 outputs.append({"type": "function_call_output", "call_id": item.call_id, "output": json.dumps(result)})
             except Exception as exc:
@@ -162,9 +165,11 @@ def approve_tool_call(db: Session, tool_call_id: str, approved: bool) -> AgentRe
         try:
             result = _tool_result(db, tool_call.name, tool_call.arguments_json)
             tool_call.status = "executed"
+            record_tool_execution(tool_call.name, tool_call.status)
         except Exception as exc:
             result = {"error": str(exc)}
             tool_call.status = "failed"
+            record_tool_execution(tool_call.name, tool_call.status)
     tool_call.result_json = json.dumps(result)
     tool_call.completed_at = datetime.now(timezone.utc)
     db.commit()

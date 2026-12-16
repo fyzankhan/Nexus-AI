@@ -12,3 +12,5 @@ python-docx>=1.1.0,<2.0.0
 python-multipart>=0.0.9,<1.0.0
 azure-ai-projects>=2.3.0,<3.0.0
 azure-identity>=1.19.0,<2.0.0
+azure-monitor-opentelemetry>=1.8.12,<2.0.0
+azure-ai-evaluation>=1.18.12,<2.0.0

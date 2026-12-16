@@ -5,6 +5,7 @@ import { Placeholder } from "./pages/placeholder";
 import { Chat } from "./pages/chat";
 import { Documents } from "./pages/documents";
 import { Agents } from "./pages/agents";
+import { Evaluation } from "./pages/evaluation";
 import "./index.css";
 export default function App() {
   return (
@@ -20,15 +21,7 @@ export default function App() {
             <Agents />
             }
           />
-          <Route
-            path="/evaluation"
-            element={
-              <Placeholder
-                title="Evaluation"
-                description="Track quality, feedback, and evaluation runs here."
-              />
-            }
-          />
+          <Route path="/evaluation" element={<Evaluation />} />
           <Route
             path="/settings"
             element={
