@@ -1,0 +1,8 @@
+import { ChevronDown, Settings2 } from "lucide-react";
+
+export type SearchMode = "keyword" | "vector" | "hybrid";
+type Props = { topK: number; searchMode: SearchMode; semanticRanking: boolean; onTopKChange: (value: number) => void; onSearchModeChange: (value: SearchMode) => void; onSemanticChange: (value: boolean) => void };
+
+export function RetrievalSettings({ topK, searchMode, semanticRanking, onTopKChange, onSearchModeChange, onSemanticChange }: Props) {
+  return <div className="border-b border-border bg-primary/[.03] px-4 py-3 md:px-6"><details><summary className="flex cursor-pointer list-none items-center gap-2 text-xs font-medium"><Settings2 size={14} className="text-primary" /> Retrieval settings <ChevronDown size={13} className="ml-auto text-muted-foreground" /></summary><div className="mt-3 flex flex-wrap items-center gap-4 text-xs"><label className="flex items-center gap-2">Top-K<select value={topK} onChange={(event) => onTopKChange(Number(event.target.value))} className="rounded-md border border-border bg-background px-2 py-1"><option value={3}>3</option><option value={5}>5</option><option value={8}>8</option><option value={10}>10</option></select></label><label className="flex items-center gap-2">Search<select value={searchMode} onChange={(event) => onSearchModeChange(event.target.value as SearchMode)} className="rounded-md border border-border bg-background px-2 py-1"><option value="hybrid">Hybrid</option><option value="vector">Vector</option><option value="keyword">Keyword</option></select></label><label className="flex items-center gap-2"><input type="checkbox" checked={semanticRanking} onChange={(event) => onSemanticChange(event.target.checked)} /> Semantic ranking</label></div></details></div>;
+}

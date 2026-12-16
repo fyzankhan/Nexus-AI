@@ -1,0 +1,12 @@
+Nexus AI Enterprise IT Policy: Access and Security
+
+Effective date: January 1, 2026
+Policy owner: Information Technology
+
+Employees must use multi-factor authentication for company applications and may not share passwords, authentication codes, or recovery keys. Passwords must be unique to company systems and stored only in the company-approved password manager.
+
+Access to production systems requires an approved ticket and is granted according to least-privilege principles. Temporary elevated access expires after four hours unless an Information Security manager approves an extension.
+
+Company laptops must run the approved endpoint protection agent, install critical security updates within seven days, and use full-disk encryption. Lost or stolen devices must be reported to the IT service desk within one hour of discovery.
+
+Security incidents, suspicious messages, and suspected credential compromise must be reported immediately to the Information Security team through the security incident form. Employees should not investigate or delete suspected evidence unless instructed by Information Security.

@@ -72,6 +72,19 @@ AZURE_OPENAI_API_KEY=your-azure-openai-api-key
 AZURE_OPENAI_API_VERSION=2024-10-21
 AZURE_OPENAI_DEPLOYMENT=your-chat-deployment-name
 AZURE_OPENAI_TIMEOUT_SECONDS=60
+AZURE_OPENAI_EMBEDDING_DEPLOYMENT=your-embedding-deployment-name
+AZURE_OPENAI_EMBEDDING_DIMENSIONS=1536
+AZURE_STORAGE_CONNECTION_STRING=your-azure-storage-connection-string
+AZURE_STORAGE_CONTAINER=nexus-documents
+AZURE_SEARCH_ENDPOINT=https://your-search-service.search.windows.net
+AZURE_SEARCH_API_KEY=your-azure-search-admin-key
+AZURE_SEARCH_INDEX=nexus-document-chunks
+DOCUMENT_CHUNK_SIZE=1200
+DOCUMENT_CHUNK_OVERLAP=200
+RAG_TOP_K=5
+RAG_SEARCH_MODE=hybrid
+RAG_SEMANTIC_CONFIGURATION=
+RAG_MINIMUM_SCORE=0
 ```
 
 Restart the backend after changing these values. Do not commit `.env` files or Azure credentials.
@@ -86,6 +99,29 @@ Restart the backend after changing these values. Do not commit `.env` files or A
 
 The stream emits `delta`, `done`, and `error` events. Assistant messages persist model, token usage, and response latency.
 
+## Document ingestion
+
+Document uploads support PDF, DOCX, and TXT files. The synchronous ingestion flow uploads the original to Azure Blob Storage, extracts text, chunks it using `DOCUMENT_CHUNK_SIZE` and `DOCUMENT_CHUNK_OVERLAP`, generates embeddings with the configured Azure OpenAI embedding deployment, and indexes each chunk in Azure AI Search. Search records contain `document_id`, `chunk_id`, `content`, `filename`, `chunk_index`, and `embedding`.
+
+Required Azure resources:
+
+1. An Azure OpenAI resource with one chat deployment and one embedding deployment. `AZURE_OPENAI_EMBEDDING_DIMENSIONS` must match the deployed embedding model dimensions.
+2. An Azure Storage account and Blob container. The app uses the connection string for simple local setup and stores originals under `{document_id}/{filename}`.
+3. An Azure AI Search service. The app creates or updates the configured vector index automatically with HNSW vector search and indexes processed chunks.
+
+Document endpoints:
+
+- `POST /api/v1/documents` uploads and processes a PDF, DOCX, or TXT file.
+- `GET /api/v1/documents` lists metadata and processing status.
+- `DELETE /api/v1/documents/{id}` removes the database record, Blob object, and associated Search chunks.
+- `POST /api/v1/documents/{id}/retry` retries a failed ingestion from its Blob object.
+
+Sample documents are included in `docs/sample-documents/`: `enterprise-hr-leave-policy.txt` and `enterprise-it-access-policy.txt`. Upload them from the Documents page to validate grounded answers such as the vacation allowance or device incident reporting deadline.
+
+## Knowledge Chat and RAG
+
+Switch the Chat page to **Knowledge Chat** to use document-grounded retrieval. The settings panel supports configurable Top-K, keyword/vector/hybrid search, and optional Azure AI Search semantic ranking. Answers include expandable source excerpts and source filenames. If retrieval returns no supporting chunks, the assistant declines to answer rather than inventing information.
+
 ## Verification
 
 With PostgreSQL and the backend running:
@@ -94,10 +130,10 @@ With PostgreSQL and the backend running:
 curl http://localhost:8000/api/v1/health
 ```
 
-The response should report both the API and database as healthy. With Azure configured, open `/chat`, create a conversation, and send a message to verify the complete database → backend → Azure model → streamed frontend flow. Verify the frontend build with `cd frontend && npm run build`.
+The response should report both the API and database as healthy. With Azure configured, open `/chat`, create a conversation, and send a message to verify the complete database → backend → Azure model → streamed frontend flow. Open `/documents`, upload a small TXT file, and verify it becomes `Completed` with a non-zero chunk count in Azure AI Search. Verify the frontend build with `cd frontend && npm run build`.
 
 To stop PostgreSQL, run `docker compose down`. Use `docker compose down -v` only when intentionally removing the local database volume.
 
 ## Future scope
 
-Overview, Chat, Documents, Agents, Evaluation, and Settings routes are intentionally placeholders for the next phase. There are no AI integrations, background workers, microservices, or extra infrastructure in this foundation.
+Agents and Evaluation remain placeholders for future phases. RAG/query orchestration is intentionally not included yet. Ingestion is synchronous and does not introduce Celery, Redis, workers, microservices, or extra infrastructure.

@@ -1,4 +1,5 @@
 from datetime import datetime
+import json
 from uuid import uuid4
 
 from sqlalchemy import DateTime, ForeignKey, Integer, String, Text, func
@@ -31,6 +32,15 @@ class Message(Base):
     total_tokens: Mapped[int | None] = mapped_column(Integer, nullable=True)
     latency_ms: Mapped[int | None] = mapped_column(Integer, nullable=True)
     error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    mode: Mapped[str] = mapped_column(String(20), default="general")
+    citations_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    retrieval_latency_ms: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    generation_latency_ms: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    grounded: Mapped[bool] = mapped_column(default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     conversation: Mapped[Conversation] = relationship(back_populates="messages")
+
+    @property
+    def citations(self) -> list[dict[str, object]]:
+        return json.loads(self.citations_json) if self.citations_json else []

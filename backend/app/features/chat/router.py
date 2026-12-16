@@ -47,4 +47,4 @@ def stream_message(conversation_id: str, payload: ChatRequest, db: Session = Dep
     conversation = db.get(Conversation, conversation_id)
     if not conversation:
         raise HTTPException(status_code=404, detail="Conversation not found")
-    return StreamingResponse(stream_chat(db, conversation, payload.content), media_type="text/event-stream", headers={"Cache-Control": "no-cache", "Connection": "keep-alive", "X-Accel-Buffering": "no"})
+    return StreamingResponse(stream_chat(db, conversation, payload.content, payload.mode, payload.top_k, payload.search_mode, payload.semantic_ranking), media_type="text/event-stream", headers={"Cache-Control": "no-cache", "Connection": "keep-alive", "X-Accel-Buffering": "no"})

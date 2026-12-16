@@ -11,6 +11,19 @@ class Settings(BaseSettings):
     azure_openai_api_version: str = "2024-10-21"
     azure_openai_deployment: str = ""
     azure_openai_timeout_seconds: float = 60.0
+    azure_openai_embedding_deployment: str = ""
+    azure_openai_embedding_dimensions: int = 1536
+    azure_storage_connection_string: str = ""
+    azure_storage_container: str = "nexus-documents"
+    azure_search_endpoint: str = ""
+    azure_search_api_key: str = ""
+    azure_search_index: str = "nexus-document-chunks"
+    document_chunk_size: int = 1200
+    document_chunk_overlap: int = 200
+    rag_top_k: int = 5
+    rag_search_mode: str = "hybrid"
+    rag_semantic_configuration: str = ""
+    rag_minimum_score: float = 0.0
     model_config = SettingsConfigDict(env_file=".env", case_sensitive=False, extra="ignore")
 
 @lru_cache
