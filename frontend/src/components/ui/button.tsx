@@ -1,0 +1,4 @@
+import type { ButtonHTMLAttributes } from "react";
+import { cn } from "../../lib/utils";
+type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "default" | "ghost" | "outline"; size?: "default" | "icon" };
+export function Button({ className, variant = "default", size = "default", ...props }: ButtonProps) { return <button className={cn("inline-flex items-center justify-center rounded-lg text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:pointer-events-none disabled:opacity-50", variant === "default" && "bg-primary text-primary-foreground hover:opacity-90", variant === "ghost" && "hover:bg-black/[.04] dark:hover:bg-white/[.06]", variant === "outline" && "border border-border bg-transparent hover:bg-black/[.03] dark:hover:bg-white/[.05]", size === "default" ? "h-9 px-3" : "h-9 w-9", className)} {...props} />; }
