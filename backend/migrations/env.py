@@ -5,6 +5,7 @@ from app.core.config import get_settings
 from app.db import Base
 from app.features.chat import models  # noqa: F401
 from app.features.documents import models as document_models  # noqa: F401
+from app.features.agents import models as agent_models  # noqa: F401
 
 config = context.config
 config.set_main_option("sqlalchemy.url", get_settings().database_url.replace("%", "%%"))

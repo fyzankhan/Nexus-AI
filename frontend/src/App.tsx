@@ -4,6 +4,7 @@ import { Overview } from "./pages/overview";
 import { Placeholder } from "./pages/placeholder";
 import { Chat } from "./pages/chat";
 import { Documents } from "./pages/documents";
+import { Agents } from "./pages/agents";
 import "./index.css";
 export default function App() {
   return (
@@ -16,10 +17,7 @@ export default function App() {
           <Route
             path="/agents"
             element={
-              <Placeholder
-                title="Agents"
-                description="Create focused assistants for repeatable workflows here."
-              />
+            <Agents />
             }
           />
           <Route
