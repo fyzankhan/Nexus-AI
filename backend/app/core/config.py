@@ -24,6 +24,15 @@ class Settings(BaseSettings):
     rag_search_mode: str = "hybrid"
     rag_semantic_configuration: str = ""
     rag_minimum_score: float = 0.0
+    foundry_project_endpoint: str = ""
+    foundry_agent_name: str = "nexus-enterprise-assistant"
+    foundry_model_deployment: str = ""
+    foundry_timeout_seconds: float = 60.0
+    # Optional service-principal credentials for non-interactive environments.
+    # When omitted, DefaultAzureCredential uses the local Azure CLI identity.
+    azure_tenant_id: str = ""
+    azure_client_id: str = ""
+    azure_client_secret: str = ""
     model_config = SettingsConfigDict(env_file=".env", case_sensitive=False, extra="ignore")
 
 @lru_cache

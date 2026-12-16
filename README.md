@@ -85,6 +85,10 @@ RAG_TOP_K=5
 RAG_SEARCH_MODE=hybrid
 RAG_SEMANTIC_CONFIGURATION=
 RAG_MINIMUM_SCORE=0
+FOUNDRY_PROJECT_ENDPOINT=https://your-resource.services.ai.azure.com/api/projects/your-project
+FOUNDRY_AGENT_NAME=nexus-enterprise-assistant
+FOUNDRY_MODEL_DEPLOYMENT=your-foundry-model-deployment
+FOUNDRY_TIMEOUT_SECONDS=60
 ```
 
 Restart the backend after changing these values. Do not commit `.env` files or Azure credentials.
@@ -122,6 +126,12 @@ Sample documents are included in `docs/sample-documents/`: `enterprise-hr-leave-
 
 Switch the Chat page to **Knowledge Chat** to use document-grounded retrieval. The settings panel supports configurable Top-K, keyword/vector/hybrid search, and optional Azure AI Search semantic ranking. Answers include expandable source excerpts and source filenames. If retrieval returns no supporting chunks, the assistant declines to answer rather than inventing information.
 
+## Enterprise Assistant agents
+
+The Agents page uses one Microsoft Foundry prompt agent with three backend-owned function tools: employee information, leave balance, and IT support ticket creation. Configure the Foundry endpoint and model deployment in `backend/.env`. Authentication uses Microsoft Entra ID: run `az login` locally and grant that identity access to the Foundry project, or provide `AZURE_TENANT_ID`, `AZURE_CLIENT_ID`, and `AZURE_CLIENT_SECRET` for a service principal. The complete configuration is listed in `backend/.env.example`; keep all Azure and database secrets out of the frontend env file.
+
+IT ticket creation always pauses for explicit approval in the UI. Tool arguments are validated with Pydantic, tool calls and results are recorded in PostgreSQL, and ticket idempotency keys prevent duplicate ticket creation. Agent data is seeded by the latest Alembic migration with fictional employees `EMP-1001` through `EMP-1003`.
+
 ## Verification
 
 With PostgreSQL and the backend running:
@@ -136,4 +146,4 @@ To stop PostgreSQL, run `docker compose down`. Use `docker compose down -v` only
 
 ## Future scope
 
-Agents and Evaluation remain placeholders for future phases. RAG/query orchestration is intentionally not included yet. Ingestion is synchronous and does not introduce Celery, Redis, workers, microservices, or extra infrastructure.
+Evaluation remains a placeholder for a future phase. RAG/query orchestration and the single enterprise agent are implemented directly with Azure SDKs. Ingestion and agent tool execution remain synchronous and do not introduce Celery, Redis, workers, multi-agent orchestration, or extra infrastructure.
