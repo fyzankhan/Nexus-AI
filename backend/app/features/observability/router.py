@@ -3,6 +3,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.db import get_db
+from app.core.security import UserContext, require_admin
 from app.features.agents.models import AgentToolCall
 from app.features.chat.models import Message
 from .models import RequestMetric
@@ -11,7 +12,7 @@ router = APIRouter(prefix="/observability", tags=["observability"])
 
 
 @router.get("/overview")
-def overview(db: Session = Depends(get_db)) -> dict[str, object]:
+def overview(db: Session = Depends(get_db), _admin: UserContext = Depends(require_admin)) -> dict[str, object]:
     request_count = db.scalar(select(func.count(RequestMetric.id))) or 0
     error_count = db.scalar(select(func.count(RequestMetric.id)).where(RequestMetric.status_code >= 400)) or 0
     avg_latency = db.scalar(select(func.avg(RequestMetric.latency_ms))) or 0

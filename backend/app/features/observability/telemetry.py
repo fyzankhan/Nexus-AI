@@ -1,8 +1,11 @@
 import json
 import logging
 import time
+from collections import defaultdict, deque
+from threading import Lock
 from uuid import uuid4
 
+from fastapi.responses import JSONResponse
 from opentelemetry import metrics, trace
 
 from app.core.config import get_settings
@@ -34,6 +37,23 @@ error_counter = meter.create_counter("nexus.http.errors", unit="{error}")
 latency_histogram = meter.create_histogram("nexus.http.latency", unit="ms")
 token_counter = meter.create_counter("nexus.ai.tokens", unit="{token}")
 tool_counter = meter.create_counter("nexus.agent.tool_executions", unit="{execution}")
+_rate_limit_lock = Lock()
+_rate_limit_windows: dict[str, deque[float]] = defaultdict(deque)
+
+
+def _rate_limited(request) -> bool:
+    settings = get_settings()
+    now = time.monotonic()
+    key = f"{request.client.host if request.client else 'unknown'}:{request.url.path}"
+    limit = settings.rate_limit_auth_requests_per_minute if request.headers.get("authorization") else settings.rate_limit_requests_per_minute
+    with _rate_limit_lock:
+        window = _rate_limit_windows[key]
+        while window and now - window[0] >= 60:
+            window.popleft()
+        if len(window) >= limit:
+            return True
+        window.append(now)
+    return False
 
 
 def configure_azure_monitor() -> None:
@@ -58,6 +78,8 @@ async def record_request(request, call_next):
     started = time.perf_counter()
     status_code = 500
     error_type = None
+    if _rate_limited(request):
+        return JSONResponse(status_code=429, content={"detail": "Rate limit exceeded", "request_id": request_id}, headers={"Retry-After": "60", "X-Request-ID": request_id})
     try:
         response = await call_next(request)
         status_code = response.status_code

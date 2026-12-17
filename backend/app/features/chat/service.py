@@ -12,13 +12,14 @@ from .client import get_azure_client
 from .models import Conversation, Message
 from app.features.rag.service import citations_json, grounded_messages, rag_error_message, retrieve
 from app.features.observability.telemetry import record_tokens
+from app.core.security import UserContext
 
 
 def sse(event: str, payload: dict[str, object]) -> str:
     return f"event: {event}\ndata: {json.dumps(payload)}\n\n"
 
 
-def stream_chat(db: Session, conversation: Conversation, content: str, mode: str = "general", top_k: int | None = None, search_mode: str | None = None, semantic_ranking: bool = False) -> Generator[str, None, None]:
+def stream_chat(db: Session, conversation: Conversation, content: str, mode: str = "general", top_k: int | None = None, search_mode: str | None = None, semantic_ranking: bool = False, user: UserContext | None = None) -> Generator[str, None, None]:
     user_message = Message(conversation_id=conversation.id, role="user", content=content)
     db.add(user_message)
     db.commit()
@@ -35,7 +36,7 @@ def stream_chat(db: Session, conversation: Conversation, content: str, mode: str
     try:
         settings = get_settings()
         if mode == "knowledge":
-            rag_result = retrieve(content, top_k=top_k, mode=search_mode, semantic_ranking=semantic_ranking)
+            rag_result = retrieve(content, top_k=top_k, mode=search_mode, semantic_ranking=semantic_ranking, user=user)
             citations = rag_result.citations
             retrieval_latency_ms = rag_result.retrieval_latency_ms
             yield sse("retrieval", {"citations": citations, "latency_ms": retrieval_latency_ms})

@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.features.chat.client import get_embedding_client
+from app.core.security import UserContext
 from .models import Document
 from .search import delete_document_chunks, ensure_index, upload_chunks
 from .storage import delete_blob, download_blob, upload_blob
@@ -40,7 +41,7 @@ def process_document(db: Session, document: Document, data: bytes | None = None)
             response = get_embedding_client().embeddings.create(model=settings.azure_openai_embedding_deployment, input=chunks[start:start + 16])
             vectors.extend(item.embedding for item in response.data)
         ensure_index()
-        search_documents = [{"chunk_id": f"{document.id}-{index}", "document_id": document.id, "content": chunk, "filename": document.filename, "chunk_index": index, "embedding": vector} for index, (chunk, vector) in enumerate(zip(chunks, vectors, strict=True))]
+        search_documents = [{"chunk_id": f"{document.id}-{index}", "document_id": document.id, "owner_oid": document.owner_oid or "", "content": chunk, "filename": document.filename, "chunk_index": index, "embedding": vector} for index, (chunk, vector) in enumerate(zip(chunks, vectors, strict=True))]
         upload_chunks(search_documents)
         document.status = "completed"
         document.chunk_count = len(chunks)
@@ -65,10 +66,10 @@ def remove_document(db: Session, document: Document) -> None:
     db.commit()
 
 
-def create_document(db: Session, filename: str, content_type: str, data: bytes) -> Document:
+def create_document(db: Session, filename: str, content_type: str, data: bytes, user: UserContext) -> Document:
     document_id = str(uuid4())
     blob_name = f"{document_id}/{filename}"
-    document = Document(id=document_id, filename=filename, content_type=content_type, size_bytes=len(data), blob_name=blob_name, status="processing")
+    document = Document(id=document_id, filename=filename, content_type=content_type, size_bytes=len(data), blob_name=blob_name, status="processing", owner_oid=user.oid, tenant_id=user.tenant_id)
     db.add(document)
     db.commit()
     db.refresh(document)

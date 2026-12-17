@@ -101,6 +101,8 @@ The Overview page reports measured request counts, errors, token usage, tool exe
 
 The Evaluation page runs the seeded HR and IT dataset using the Azure AI Evaluation SDK evaluators for groundedness, relevance, answer similarity, and retrieval quality. It also computes citation accuracy by comparing returned source filenames with each item's expected sources. Configure Azure OpenAI and upload the sample documents before running it.
 
+See [docs/security.md](docs/security.md) for the Entra ID security model, ownership rules, upload limits, rate limiting, prompt/tool protections, and backend/frontend test commands.
+
 ## Chat API
 
 - `POST /api/v1/conversations` creates a conversation.

@@ -7,6 +7,7 @@ from openai import APIConnectionError, APIStatusError, APITimeoutError, RateLimi
 from app.core.config import get_settings
 from app.features.chat.client import get_embedding_client
 from app.features.documents.search import search_chunks
+from app.core.security import UserContext
 
 
 @dataclass
@@ -16,13 +17,14 @@ class RagResult:
     retrieval_latency_ms: int
 
 
-def retrieve(query: str, top_k: int | None = None, mode: str | None = None, semantic_ranking: bool = False) -> RagResult:
+def retrieve(query: str, top_k: int | None = None, mode: str | None = None, semantic_ranking: bool = False, user: UserContext | None = None) -> RagResult:
     settings = get_settings()
     started = time.perf_counter()
     if not settings.azure_openai_embedding_deployment:
         raise RuntimeError("Set AZURE_OPENAI_EMBEDDING_DEPLOYMENT to use Knowledge Chat.")
     embedding_response = get_embedding_client().embeddings.create(model=settings.azure_openai_embedding_deployment, input=query)
-    chunks = search_chunks(query, embedding_response.data[0].embedding, top_k or settings.rag_top_k, mode or settings.rag_search_mode, semantic_ranking)
+    owner_oid = None if user is None or user.is_admin else user.oid
+    chunks = search_chunks(query, embedding_response.data[0].embedding, top_k or settings.rag_top_k, mode or settings.rag_search_mode, semantic_ranking, owner_oid)
     citations = [{"chunk_id": chunk["chunk_id"], "document_id": chunk["document_id"], "filename": chunk["filename"], "chunk_index": chunk["chunk_index"], "excerpt": str(chunk["content"])[:800], "score": chunk["score"], "reranker_score": chunk["reranker_score"]} for chunk in chunks]
     context = "\n\n".join(f"[SOURCE {citation['chunk_id']}]\n{chunk['content']}" for citation, chunk in zip(citations, chunks, strict=True))
     return RagResult(citations=citations, context=context, retrieval_latency_ms=round((time.perf_counter() - started) * 1000))

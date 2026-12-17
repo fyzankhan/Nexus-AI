@@ -16,11 +16,14 @@ from azure.search.documents.indexes.models import (
 from azure.search.documents.models import VectorizedQuery
 
 from app.core.config import get_settings
+from app.core.azure_credentials import get_token_credential
 
 
 def _credential() -> AzureKeyCredential:
     key = get_settings().azure_search_api_key
     if not key:
+        if get_settings().azure_search_use_managed_identity:
+            return get_token_credential()
         raise RuntimeError("Azure AI Search is not configured. Set AZURE_SEARCH_API_KEY.")
     return AzureKeyCredential(key)
 
@@ -46,6 +49,7 @@ def ensure_index() -> None:
     fields = [
         SimpleField(name="chunk_id", type=SearchFieldDataType.String, key=True, filterable=True),
         SimpleField(name="document_id", type=SearchFieldDataType.String, filterable=True),
+        SimpleField(name="owner_oid", type=SearchFieldDataType.String, filterable=True),
         SearchableField(name="content", type=SearchFieldDataType.String),
         SearchableField(name="filename", type=SearchFieldDataType.String, filterable=True),
         SimpleField(name="chunk_index", type=SearchFieldDataType.Int32, filterable=True),
@@ -67,7 +71,7 @@ def delete_document_chunks(document_id: str) -> None:
         client.delete_documents(documents=chunk_ids)
 
 
-def search_chunks(query: str, embedding: list[float], top_k: int, mode: str, semantic_ranking: bool) -> list[dict[str, object]]:
+def search_chunks(query: str, embedding: list[float], top_k: int, mode: str, semantic_ranking: bool, owner_oid: str | None = None) -> list[dict[str, object]]:
     settings = get_settings()
     client = get_search_client()
     vector_query = VectorizedQuery(vector=embedding, k_nearest_neighbors=top_k, fields="embedding")
@@ -77,6 +81,8 @@ def search_chunks(query: str, embedding: list[float], top_k: int, mode: str, sem
         "top": top_k,
         "select": ["chunk_id", "document_id", "content", "filename", "chunk_index"],
     }
+    if owner_oid:
+        search_kwargs["filter"] = f"owner_oid eq '{owner_oid.replace(chr(39), chr(39) * 2)}'"
     if semantic_ranking and settings.rag_semantic_configuration:
         search_kwargs["query_type"] = "semantic"
         search_kwargs["semantic_configuration_name"] = settings.rag_semantic_configuration

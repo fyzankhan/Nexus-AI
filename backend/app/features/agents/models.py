@@ -51,6 +51,8 @@ class AgentSession(Base):
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
     foundry_conversation_id: Mapped[str] = mapped_column(String(200), unique=True)
+    owner_oid: Mapped[str | None] = mapped_column(String(100), nullable=True, index=True)
+    tenant_id: Mapped[str | None] = mapped_column(String(100), nullable=True, index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     executions: Mapped[list["AgentExecution"]] = relationship(back_populates="session", cascade="all, delete-orphan")

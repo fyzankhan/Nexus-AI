@@ -6,6 +6,7 @@ from uuid import uuid4
 from pydantic import BaseModel, Field, ValidationError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
+from app.core.security import UserContext
 
 from .models import Employee, LeaveBalance, SupportTicket
 
@@ -29,6 +30,21 @@ class CreateTicketArgs(BaseModel):
     description: str = Field(min_length=5, max_length=4000)
     priority: str = Field(pattern="^(low|medium|high|urgent)$")
     idempotency_key: str = Field(min_length=8, max_length=200)
+
+
+def authorize_tool_arguments(db: Session, name: str, args: BaseModel, user: UserContext) -> None:
+    if user.is_admin:
+        return
+    employee_id = getattr(args, "employee_id", None)
+    employee = db.get(Employee, employee_id) if employee_id else None
+    if not employee and isinstance(args, EmployeeLookupArgs) and args.email:
+        employee = db.scalar(select(Employee).where(Employee.email == args.email))
+    allowed_id = user.employee_id
+    if not allowed_id and user.email:
+        own = db.scalar(select(Employee).where(Employee.email == user.email))
+        allowed_id = own.id if own else None
+    if not allowed_id or not employee or employee.id != allowed_id:
+        raise PermissionError("Employees may only access their own employee data and tickets")
 
 
 def get_employee_information(db: Session, args: EmployeeLookupArgs) -> dict[str, object]:
